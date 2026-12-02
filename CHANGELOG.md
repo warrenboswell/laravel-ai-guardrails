@@ -2,6 +2,24 @@
 
 All notable changes to `warrenboswell/laravel-ai-guardrails` will be documented in this file.
 
+## v1.1.0 - 2026-11-30
+
+### New Guardrails & Ecosystem Features
+- **`UrlGuard` & `UrlGuardResult`**: Audit and sanitize AI-generated Markdown, HTML, and tool-call URLs—blocking Markdown/HTML tracking pixels (`![beacon](...)`), dangerous schemes (`javascript:`, `data:`, `file:`), loopback/RFC1918/cloud-metadata SSRF targets (`169.254.169.254`, `127.0.0.1`, `[::1]`), unapproved domains, and hallucinated URLs absent from `groundedContext`.
+- **`CitationGuard`, `CitationGuardResult` & `Collection::verifyAiCitations()` Macro**: Deterministically verify RAG and document-extraction citations (`source_id` + `quote`) against canonical source texts with smart-quote, dash, ellipsis, and whitespace normalization.
+- **`StateTransitionGuard` & `StateTransitionResult`**: Enforce allowed workflow state transitions (supporting strings and PHP `BackedEnum` / `UnitEnum`) and numeric/enum action ceilings (`refund_amount <= paid_total`).
+- **Self-Correction Runner (`AiGuardrails::retry()` & `RetryOutcome`)**: Provider-agnostic closure runner that pairs any AI client with any `RetryableGuardResult` for automatic self-correction loops.
+- **New Laravel Validation Rules**: Added `NoUnredactedPii`, `SafeAiUrls`, and `VerifiedCitations` alongside `VerifiedArithmetic`.
+- **Shared Contracts & Opt-In Events**: Added `GuardResult` and `RetryableGuardResult` contracts plus opt-in `PiiRedacted`, `GuardrailPassed`, and `GuardrailFailed` events (`AI_GUARDRAILS_DISPATCH_EVENTS=true`).
+
+### Security, Correctness & DX Hardening (Non-Breaking)
+- **`PromptBoundaryGuard`**: Fixed nested split-tag reconstruction (`</sand</sandbox_input>box_input>`), zero-width character evasion, and unclosed trailing tag fragments via iterative fixed-point stripping, and added `wrapWithNonce()` / `AiGuardrails::wrapUntrustedInputWithNonce()`.
+- **`NumberParser`**: Added European decimal/thousands resolution (`1.258,80 €`, `125,50 EUR`), outer-currency accounting negatives (`$(120.50)`, `USD (1,200.00)`), Unicode minus/NBSP normalization, and expanded ISO-4217 currency support.
+- **`ArithmeticGuard`**: Fixed `not_applicable` short-circuit so receipts with `line_items` + `total_amount` (without `subtotal`/`tax_amount`) are audited, added `shipping_amount` support, and aggregated multi-line discrepancies into `$audit->violations`.
+- **`PiiRedactionGuard` & `PiiRedactionResult`**: Added Stripe underscore keys (`sk_live_`, `whsec_`), AWS STS (`ASIA`), GitLab/HuggingFace/SendGrid tokens, JWTs, PEM private keys, optional `iban` (ISO-13616 mod-97), `ssn`, `uk_ni` (`PiiRedactionGuard::ALL_TYPES`), custom regex patterns, placeholder collision prevention, recursive `rehydrateArray()`, and `__debugInfo()` stack-trace protection.
+- **`CanonicalRecordGuard` & `ConstrainedCatalogGuard`**: Added Query Builder `stdClass` (`DB::table()->get()`) and `JsonSerializable` support via `RecordNormalizer`, caller-locked `hardFilters` on `ConstrainedCatalogGuard`, and explicit hallucinated SKU reporting in `CatalogGuardResult::toRetryPrompt()`.
+- **Container DI, PHPStan & CI**: Bound all nine individual guards in `AiGuardrailsServiceProvider` with `config/ai-guardrails.php` defaults, added PHPStan Level 8 (`composer analyse`), and expanded GitHub Actions CI across Laravel 11, 12, and 13.
+
 ## v1.0.0 - 2026-11-24
 
 - Initial release of `warrenboswell/laravel-ai-guardrails` for PHP 8.2+ and Laravel 11, 12, and 13.

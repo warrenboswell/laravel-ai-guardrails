@@ -4,13 +4,9 @@ declare(strict_types=1);
 
 namespace WarrenBoswell\LaravelAiGuardrails\Results;
 
-use Illuminate\Contracts\Support\Arrayable;
-use JsonSerializable;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\GuardResult;
 
-/**
- * @implements Arrayable<string, mixed>
- */
-readonly class QuoteGuardResult implements Arrayable, JsonSerializable
+readonly class QuoteGuardResult implements GuardResult
 {
     public function __construct(
         public string $categoryLabel,
@@ -26,6 +22,11 @@ readonly class QuoteGuardResult implements Arrayable, JsonSerializable
         public string $headline,
         public string $detail,
     ) {}
+
+    public function passed(): bool
+    {
+        return true;
+    }
 
     /**
      * Convert the deterministic quote result to the canonical array shape.

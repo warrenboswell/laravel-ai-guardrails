@@ -4,14 +4,13 @@ declare(strict_types=1);
 
 namespace WarrenBoswell\LaravelAiGuardrails\Results;
 
-use Illuminate\Contracts\Support\Arrayable;
-use JsonSerializable;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\RetryableGuardResult;
 
-/**
- * @implements Arrayable<string, mixed>
- */
-readonly class ArithmeticAuditResult implements Arrayable, JsonSerializable
+readonly class ArithmeticAuditResult implements RetryableGuardResult
 {
+    /**
+     * @param  list<array{type: string, message: string, expected: float, actual: float, discrepancy: float}>  $violations
+     */
     public function __construct(
         public string $status,
         public string $headline,
@@ -20,7 +19,16 @@ readonly class ArithmeticAuditResult implements Arrayable, JsonSerializable
         public ?float $extractedTotal = null,
         public ?float $lineItemsSum = null,
         public ?float $discrepancy = null,
+        public array $violations = [],
     ) {}
+
+    /**
+     * Determine whether no arithmetic mismatch occurred (passes for 'verified' and 'not_applicable').
+     */
+    public function passed(): bool
+    {
+        return ! $this->hasMismatch();
+    }
 
     /**
      * Determine whether the arithmetic check passed deterministically.
@@ -47,10 +55,14 @@ readonly class ArithmeticAuditResult implements Arrayable, JsonSerializable
             return null;
         }
 
+        $detailSummary = count($this->violations) > 1
+            ? implode(' ', array_map(static fn (array $v): string => $v['message'], $this->violations))
+            : $this->detail;
+
         $prompt = sprintf(
             'Arithmetic verification failed (%s): %s Re-inspect the source document, recalculate the exact figures without rounding drift, and return the corrected JSON payload.',
             $this->headline,
-            $this->detail,
+            $detailSummary,
         );
 
         if ($additionalInstructions !== null && trim($additionalInstructions) !== '') {
@@ -70,7 +82,8 @@ readonly class ArithmeticAuditResult implements Arrayable, JsonSerializable
      *     computed_total: float|null,
      *     extracted_total: float|null,
      *     line_items_sum: float|null,
-     *     discrepancy: float|null
+     *     discrepancy: float|null,
+     *     violations: list<array{type: string, message: string, expected: float, actual: float, discrepancy: float}>
      * }
      */
     public function toArray(): array
@@ -83,6 +96,7 @@ readonly class ArithmeticAuditResult implements Arrayable, JsonSerializable
             'extracted_total' => $this->extractedTotal,
             'line_items_sum' => $this->lineItemsSum,
             'discrepancy' => $this->discrepancy,
+            'violations' => $this->violations,
         ];
     }
 

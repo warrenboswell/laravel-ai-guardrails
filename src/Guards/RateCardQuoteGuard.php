@@ -6,6 +6,7 @@ namespace WarrenBoswell\LaravelAiGuardrails\Guards;
 
 use InvalidArgumentException;
 use WarrenBoswell\LaravelAiGuardrails\Results\QuoteGuardResult;
+use WarrenBoswell\LaravelAiGuardrails\Support\NumberParser;
 
 readonly class RateCardQuoteGuard
 {
@@ -42,12 +43,13 @@ readonly class RateCardQuoteGuard
             );
         }
 
-        $category = (string) ($extracted['service_category'] ?? 'other');
+        $rawCategory = $extracted['service_category'] ?? null;
+        $category = is_scalar($rawCategory) && (string) $rawCategory !== '' ? (string) $rawCategory : 'other';
 
         if (! isset($effectiveRateCard[$category])) {
             $category = isset($effectiveRateCard['other'])
-               ? 'other'
-               : (string) array_key_first($effectiveRateCard);
+                ? 'other'
+                : (string) array_key_first($effectiveRateCard);
         }
 
         $tier = $effectiveRateCard[$category];
@@ -64,12 +66,15 @@ readonly class RateCardQuoteGuard
         $base = (float) $tier['base'];
         $perUnit = (float) $tier['per_unit'];
 
-        $rawUnits = is_numeric($extracted['unit_count'] ?? null)
-           ? (int) $extracted['unit_count']
-           : $defaultUnits;
+        $parsedUnits = NumberParser::toFloat($extracted['unit_count'] ?? null, 0);
+        $rawUnits = $parsedUnits !== null ? (int) $parsedUnits : $defaultUnits;
         $units = max($minUnitBound, min($maxUnitBound, $rawUnits));
 
-        $urgency = strtolower((string) ($extracted['urgency'] ?? 'standard'));
+        $rawUrgency = $extracted['urgency'] ?? null;
+        $urgency = is_scalar($rawUrgency) && (string) $rawUrgency !== ''
+            ? strtolower(trim((string) $rawUrgency))
+            : 'standard';
+
         $multipliers = $urgencyMultipliers !== [] ? $urgencyMultipliers : [
             'emergency' => 1.45,
             'priority' => 1.20,

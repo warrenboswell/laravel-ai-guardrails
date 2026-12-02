@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace WarrenBoswell\LaravelAiGuardrails\Guards;
 
 use Illuminate\Contracts\Support\Arrayable;
+use JsonSerializable;
+use stdClass;
 use WarrenBoswell\LaravelAiGuardrails\Results\CanonicalGroundResult;
+use WarrenBoswell\LaravelAiGuardrails\Support\RecordNormalizer;
 
 class CanonicalRecordGuard
 {
     /**
-     * Map AI-selected record IDs back onto canonical PHP/Eloquent records so metrics cannot be hallucinated.
+     * Map AI-selected record IDs back onto canonical PHP/Eloquent/Query-Builder records so metrics cannot be hallucinated.
      *
-     * @param  iterable<array-key, array<string, mixed>|Arrayable<string, mixed>>  $canonicalRecords
+     * @param  iterable<array-key, array<string, mixed>|Arrayable<string, mixed>|stdClass|JsonSerializable>  $canonicalRecords
      * @param  array<int, mixed>  $aiMatches
      * @param  list<string>  $allowedAiFields
      * @param  array<string, mixed>  $aiFieldDefaults
@@ -28,16 +31,15 @@ class CanonicalRecordGuard
     ): CanonicalGroundResult {
         $recordsById = [];
 
-        foreach ($canonicalRecords as $record) {
-            if ($record instanceof Arrayable) {
-                $record = $record->toArray();
-            }
+        foreach ($canonicalRecords as $rawRecord) {
+            $record = RecordNormalizer::toArray($rawRecord);
 
-            if (! is_array($record)) {
+            if ($record === null) {
                 continue;
             }
 
-            $id = (string) ($record[$canonicalKey] ?? '');
+            $idValue = $record[$canonicalKey] ?? null;
+            $id = is_scalar($idValue) ? (string) $idValue : '';
 
             if ($id !== '') {
                 $recordsById[$id] = $record;
@@ -50,12 +52,15 @@ class CanonicalRecordGuard
         $duplicateIds = [];
         $fieldsToMerge = array_values(array_unique(array_merge($allowedAiFields, array_keys($aiFieldDefaults))));
 
-        foreach ($aiMatches as $match) {
-            if (! is_array($match)) {
+        foreach ($aiMatches as $rawMatch) {
+            $match = RecordNormalizer::toArray($rawMatch);
+
+            if ($match === null) {
                 continue;
             }
 
-            $recordId = (string) ($match[$matchKey] ?? $match[$canonicalKey] ?? '');
+            $rawId = $match[$matchKey] ?? $match[$canonicalKey] ?? null;
+            $recordId = is_scalar($rawId) ? (string) $rawId : '';
 
             if ($recordId === '') {
                 $strippedIds[] = '(missing)';
@@ -112,8 +117,8 @@ class CanonicalRecordGuard
         $duplicateCount = count($duplicateIds);
 
         $headline = $strippedCount > 0 || $duplicateCount > 0
-           ? sprintf('PHP Canonical Guard Stripped %d Invalid/Duplicate Match(es)', $strippedCount + $duplicateCount)
-           : 'PHP Canonical Grounding Passed';
+            ? sprintf('PHP Canonical Guard Stripped %d Invalid/Duplicate Match(es)', $strippedCount + $duplicateCount)
+            : 'PHP Canonical Grounding Passed';
 
         $detail = sprintf(
             '%d canonical record(s) hydrated; %d hallucinated ID(s) and %d duplicate(s) removed.',

@@ -4,18 +4,16 @@ declare(strict_types=1);
 
 namespace WarrenBoswell\LaravelAiGuardrails\Results;
 
-use Illuminate\Contracts\Support\Arrayable;
-use JsonSerializable;
+use Countable;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\RetryableGuardResult;
 
-/**
- * @implements Arrayable<string, mixed>
- */
-readonly class CatalogGuardResult implements Arrayable, JsonSerializable
+readonly class CatalogGuardResult implements Countable, RetryableGuardResult
 {
     /**
-     * @param  array{max_budget: float|null, require_in_stock: bool, required_tags: list<string>}  $appliedFilters
+     * @param  array<string, mixed>  $appliedFilters
      * @param  list<array<string, mixed>>  $items
      * @param  list<array{name: string, price: float|null, reason: string}>  $excludedItems
+     * @param  list<array{id: string, reason: string}>  $blockedSubmissions
      */
     public function __construct(
         public string $interpretedIntent,
@@ -26,10 +24,29 @@ readonly class CatalogGuardResult implements Arrayable, JsonSerializable
         public int $blockedCount,
         public string $guardHeadline,
         public string $guardDetail,
+        public array $blockedSubmissions = [],
     ) {}
 
+    public function count(): int
+    {
+        return max(0, $this->verifiedCount);
+    }
+
     /**
-     * Build a deterministic self-correction prompt when out-of-bounds catalog items were blocked.
+     * Determine whether zero AI-selected catalog candidates violated canonical ID, budget, stock, or tag bounds.
+     */
+    public function passed(): bool
+    {
+        return $this->blockedCount === 0;
+    }
+
+    public function hasBlockedItems(): bool
+    {
+        return $this->blockedCount > 0;
+    }
+
+    /**
+     * Build a deterministic self-correction prompt when out-of-bounds or hallucinated catalog items were blocked.
      */
     public function toRetryPrompt(?string $additionalInstructions = null): ?string
     {
@@ -37,22 +54,29 @@ readonly class CatalogGuardResult implements Arrayable, JsonSerializable
             return null;
         }
 
-        $exclusions = array_map(
-            static fn (array $item): string => sprintf('%s (%s)', $item['name'], $item['reason']),
-            $this->excludedItems,
-        );
-
         $prompt = sprintf(
             'Catalog constraint verification failed (%s): %s',
             $this->guardHeadline,
             $this->guardDetail,
         );
 
-        if ($exclusions !== []) {
+        if ($this->blockedSubmissions !== []) {
+            $rejected = array_map(
+                static fn (array $submission): string => sprintf('%s (%s)', $submission['id'], $submission['reason']),
+                $this->blockedSubmissions,
+            );
+            $prompt .= sprintf(' Rejected AI selections: [%s].', implode('; ', $rejected));
+        }
+
+        if ($this->excludedItems !== []) {
+            $exclusions = array_map(
+                static fn (array $item): string => sprintf('%s (%s)', $item['name'], $item['reason']),
+                $this->excludedItems,
+            );
             $prompt .= sprintf(' Excluded candidates: [%s].', implode('; ', $exclusions));
         }
 
-        $prompt .= ' Select only canonical catalog items that satisfy all budget, stock, and tag constraints.';
+        $prompt .= ' Select only canonical catalog items that satisfy all budget, stock, category, and tag constraints.';
 
         if ($additionalInstructions !== null && trim($additionalInstructions) !== '') {
             $prompt .= ' '.trim($additionalInstructions);
@@ -66,9 +90,10 @@ readonly class CatalogGuardResult implements Arrayable, JsonSerializable
      *
      * @return array{
      *     interpreted_intent: string,
-     *     applied_filters: array{max_budget: float|null, require_in_stock: bool, required_tags: list<string>},
+     *     applied_filters: array<string, mixed>,
      *     items: list<array<string, mixed>>,
      *     excluded_items: list<array{name: string, price: float|null, reason: string}>,
+     *     blocked_submissions: list<array{id: string, reason: string}>,
      *     verified_count: int,
      *     blocked_count: int,
      *     guard_headline: string,
@@ -82,6 +107,7 @@ readonly class CatalogGuardResult implements Arrayable, JsonSerializable
             'applied_filters' => $this->appliedFilters,
             'items' => $this->items,
             'excluded_items' => $this->excludedItems,
+            'blocked_submissions' => $this->blockedSubmissions,
             'verified_count' => $this->verifiedCount,
             'blocked_count' => $this->blockedCount,
             'guard_headline' => $this->guardHeadline,

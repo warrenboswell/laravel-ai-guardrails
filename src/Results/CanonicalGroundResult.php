@@ -5,13 +5,9 @@ declare(strict_types=1);
 namespace WarrenBoswell\LaravelAiGuardrails\Results;
 
 use Countable;
-use Illuminate\Contracts\Support\Arrayable;
-use JsonSerializable;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\RetryableGuardResult;
 
-/**
- * @implements Arrayable<string, mixed>
- */
-readonly class CanonicalGroundResult implements Arrayable, Countable, JsonSerializable
+readonly class CanonicalGroundResult implements Countable, RetryableGuardResult
 {
     /**
      * @param  list<array<string, mixed>>  $items
@@ -30,7 +26,15 @@ readonly class CanonicalGroundResult implements Arrayable, Countable, JsonSerial
 
     public function count(): int
     {
-        return $this->verifiedCount;
+        return max(0, $this->verifiedCount);
+    }
+
+    /**
+     * Determine whether all AI-selected IDs existed verbatim in the canonical dataset with no duplicates.
+     */
+    public function passed(): bool
+    {
+        return $this->strippedCount === 0 && $this->duplicateIds === [];
     }
 
     public function hasStrippedRecords(): bool
@@ -38,12 +42,17 @@ readonly class CanonicalGroundResult implements Arrayable, Countable, JsonSerial
         return $this->strippedCount > 0;
     }
 
+    public function hasDuplicates(): bool
+    {
+        return $this->duplicateIds !== [];
+    }
+
     /**
      * Build a deterministic self-correction prompt when invalid or duplicate record IDs were stripped.
      */
     public function toRetryPrompt(?string $additionalInstructions = null): ?string
     {
-        if ($this->strippedCount === 0 && $this->duplicateIds === []) {
+        if ($this->passed()) {
             return null;
         }
 

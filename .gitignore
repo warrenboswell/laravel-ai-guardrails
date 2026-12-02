@@ -10,6 +10,7 @@ database/*.sqlite-journal
 storage/*.key
 .phpunit.result.cache
 .phpunit.cache/
+.phpstan.cache/
 composer.lock
 .DS_Store
 Thumbs.db

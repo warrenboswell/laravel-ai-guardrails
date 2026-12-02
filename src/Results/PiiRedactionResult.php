@@ -4,13 +4,10 @@ declare(strict_types=1);
 
 namespace WarrenBoswell\LaravelAiGuardrails\Results;
 
-use Illuminate\Contracts\Support\Arrayable;
-use JsonSerializable;
+use SensitiveParameter;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\GuardResult;
 
-/**
- * @implements Arrayable<string, mixed>
- */
-readonly class PiiRedactionResult implements Arrayable, JsonSerializable
+readonly class PiiRedactionResult implements GuardResult
 {
     /**
      * @param  array<string, string>  $tokenMap
@@ -19,11 +16,20 @@ readonly class PiiRedactionResult implements Arrayable, JsonSerializable
     public function __construct(
         public string $redactedText,
         public int $redactedCount,
+        #[SensitiveParameter]
         public array $tokenMap,
         public array $detectedTypes,
         public string $headline,
         public string $detail,
     ) {}
+
+    /**
+     * Determine whether the input passed cleanly with zero detected PII or secret tokens.
+     */
+    public function passed(): bool
+    {
+        return $this->redactedCount === 0;
+    }
 
     /**
      * Determine whether any PII or secret tokens were redacted.
@@ -34,7 +40,7 @@ readonly class PiiRedactionResult implements Arrayable, JsonSerializable
     }
 
     /**
-     * Deterministically restore redacted placeholders (such as [EMAIL_1]) in an LLM response.
+     * Deterministically restore redacted placeholders (such as [EMAIL_1]) in an LLM string response.
      */
     public function rehydrate(string $text): string
     {
@@ -43,6 +49,40 @@ readonly class PiiRedactionResult implements Arrayable, JsonSerializable
         }
 
         return strtr($text, $this->tokenMap);
+    }
+
+    /**
+     * Recursively restore redacted placeholders across structured JSON/array outputs, skipping excluded keys.
+     *
+     * @param  array<array-key, mixed>  $data
+     * @param  list<string>  $exceptKeys
+     * @return array<array-key, mixed>
+     */
+    public function rehydrateArray(array $data, array $exceptKeys = []): array
+    {
+        if ($this->tokenMap === []) {
+            return $data;
+        }
+
+        $rehydrated = [];
+
+        foreach ($data as $key => $value) {
+            if (is_string($key) && in_array($key, $exceptKeys, true)) {
+                $rehydrated[$key] = $value;
+
+                continue;
+            }
+
+            if (is_string($value)) {
+                $rehydrated[$key] = strtr($value, $this->tokenMap);
+            } elseif (is_array($value)) {
+                $rehydrated[$key] = $this->rehydrateArray($value, $exceptKeys);
+            } else {
+                $rehydrated[$key] = $value;
+            }
+        }
+
+        return $rehydrated;
     }
 
     /**
@@ -73,6 +113,16 @@ readonly class PiiRedactionResult implements Arrayable, JsonSerializable
      * @return array<string, mixed>
      */
     public function jsonSerialize(): array
+    {
+        return $this->toArray();
+    }
+
+    /**
+     * Prevent var_dump(), dd(), and exception stack renderers from leaking raw secret values in tokenMap.
+     *
+     * @return array<string, mixed>
+     */
+    public function __debugInfo(): array
     {
         return $this->toArray();
     }
