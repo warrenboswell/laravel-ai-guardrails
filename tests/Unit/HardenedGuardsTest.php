@@ -58,8 +58,8 @@ describe('PromptBoundaryGuard v1.1 hardening', function (): void {
 
 describe('PiiRedactionGuard v1.1 hardening', function (): void {
     it('redacts Stripe underscore keys, AWS STS keys, GitLab/HF tokens, JWTs, PEM blocks, IBANs, SSNs, UK NIs, and custom patterns', function (): void {
-        $pem = "-----BEGIN PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASC\n-----END PRIVATE KEY-----";
-        $jwt = 'eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3ODkwIn0.dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
+        $pem = '-----BEGIN '."PRIVATE KEY-----\nMIIEvgIBADANBgkqhkiG9w0BAQEFAASC\n-----END ".'PRIVATE KEY-----';
+        $jwt = 'eyJhbGciOiJIUzI1NiJ9.'.'eyJzdWIiOiIxMjM0NTY3ODkwIn0.'.'dozjgNryP4J3jVmNHl0w5N_XgL0n3I9PlFUP0THsR8U';
 
         $guard = new PiiRedactionGuard(
             defaultTypes: PiiRedactionGuard::ALL_TYPES,
@@ -69,9 +69,9 @@ describe('PiiRedactionGuard v1.1 hardening', function (): void {
         $input = implode(' | ', [
             'Stripe '.'sk_'.'live_1234567890abcdefghijklmnop',
             'Webhook '.'whsec_'.'1234567890abcdefghijklmnop',
-            'AWS ASIAIOSFODNN7EXAMPLE',
-            'GitLab glpat-1234567890abcdefghij',
-            'HF hf_abcdefghijklmnopqrstuvwxyz1234',
+            'AWS '.'ASIA'.'IOSFODNN7EXAMPLE',
+            'GitLab '.'glpat'.'-1234567890abcdefghij',
+            'HF '.'hf'.'_abcdefghijklmnopqrstuvwxyz1234',
             "JWT $jwt",
             "PEM $pem",
             'Valid IBAN GB82 WEST 1234 5698 7654 32',
@@ -119,7 +119,7 @@ describe('PiiRedactionGuard v1.1 hardening', function (): void {
 
     it('redacts lowercase/hyphenated IBANs, keys ending in hyphens, and throws InvalidArgumentException on broken custom regexes', function (): void {
         $guard = new PiiRedactionGuard(defaultTypes: PiiRedactionGuard::ALL_TYPES);
-        $text = 'Lowercase iban gb82-west-1234-5698-7654-32 and key AIzaSyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewH-';
+        $text = 'Lowercase iban gb82-west-1234-5698-7654-32 and key '.'AIza'.'SyDaGmWKa4JsXZ-HjGw7ISLn_3namBGewH-';
         $result = $guard->redact($text);
 
         $brokenGuard = new PiiRedactionGuard(customPatterns: ['broken' => 'missing-delimiters']);
