@@ -4,17 +4,21 @@
 [![Tests](https://img.shields.io/github/actions/workflow/status/warrenboswell/laravel-ai-guardrails/tests.yml?branch=main&label=Tests&style=flat-square)](https://github.com/warrenboswell/laravel-ai-guardrails/actions/workflows/tests.yml)
 [![Total Downloads](https://img.shields.io/packagist/dt/warrenboswell/laravel-ai-guardrails.svg?style=flat-square)](https://packagist.org/packages/warrenboswell/laravel-ai-guardrails)
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg?style=flat-square)](LICENSE)
+[![Package Hub & Docs](https://img.shields.io/badge/Docs_Hub-boswell.dev%2Flaravel--ai--guardrails-0891b2?style=flat-square)](https://boswell.dev/laravel-ai-guardrails)
 [![Live Interactive Sandbox](https://img.shields.io/badge/Live_Demo-boswell.dev%2Fai--demo-indigo?style=flat-square)](https://boswell.dev/ai-demo)
 
 **Deterministic PHP verification & security guardrails for Laravel AI & LLM workflows.**
 
-LLMs (OpenAI, Gemini, Claude) are great at turning messy text into structured JSON, but **structured output is not verified output**. JSON Schemas guarantee *shape and types*—they cannot stop PII or API keys from leaking to external LLM providers, catch a `$100` invoice math error, stop an AI co-pilot from inventing database IDs or fabricating RAG quotes, block Markdown image exfiltration and SSRF tool calls, prevent illegal state transitions, or block prompt-boundary escape attacks.
+LLMs (OpenAI, Gemini, Claude) are great at turning messy text into structured JSON, but **structured output is not verified output**. JSON Schemas guarantee *shape and types*, not runtime safety: they cannot stop PII or API keys from leaking to external LLM providers, catch a `£100` invoice arithmetic error, stop an AI co-pilot from inventing database IDs or fabricating RAG quotes, block Markdown image exfiltration and SSRF tool calls, prevent illegal state transitions, or stop prompt-boundary escape attacks.
 
 `warrenboswell/laravel-ai-guardrails` is a **zero-bloat, provider-agnostic PHP safety layer** that sits around your AI calls (`laravel/ai`, `prism-php/prism`, `openai-php/laravel`, or raw HTTP) so your prompts, database, tool calls, and UI are deterministically protected.
 
-> **See the guardrails running live in the browser (no signup required):**
-> - **[Interactive Laravel 13 + Livewire 4 AI Sandbox (`boswell.dev/ai-demo`)](https://boswell.dev/ai-demo)**
-> - **[Article: 5 Practical SaaS AI Workflows](https://boswell.dev/articles/5-practical-saas-ai-workflows)**
+> **See all 9 guardrails running live in the browser (no sign-up required):**
+> - **[Package Hub, Guard Matrix & Benchmarks (`boswell.dev/laravel-ai-guardrails`)](https://boswell.dev/laravel-ai-guardrails)**
+> - **[Interactive 9-Workflow Laravel 13 + Livewire 4 AI Sandbox (`boswell.dev/ai-demo`)](https://boswell.dev/ai-demo)**
+> - **[v1.1 Deep Dive: URL/SSRF Firewall, Verbatim RAG Citations & Agent State Caps](https://boswell.dev/articles/laravel-ai-guardrails-ssrf-citations-state-machines)**
+> - **[Pre-LLM PII & Secret Redaction Guide (with Video Walkthrough)](https://boswell.dev/articles/laravel-ai-pii-guardrails)**
+> - **[SaaS Founder & Ops Playbook: 5 Practical AI Workflows](https://boswell.dev/articles/5-practical-saas-ai-workflows)**
 
 ---
 
