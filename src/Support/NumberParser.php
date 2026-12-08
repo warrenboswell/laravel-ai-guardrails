@@ -75,7 +75,7 @@ class NumberParser
 
         $resolved = self::normalizeSeparators($compact);
 
-        if ($resolved === null || ! is_numeric($resolved)) {
+        if (! is_numeric($resolved)) {
             return null;
         }
 

@@ -83,8 +83,8 @@ readonly class ConstrainedCatalogGuard
             default => $aiMinBudget,
         };
 
-        $requireInStock = (bool) ($hardFilters['require_in_stock'] ?? false)
-            || (bool) ($rawFilters['require_in_stock'] ?? false);
+        $requireInStock = ($hardFilters['require_in_stock'] ?? false)
+            || ($rawFilters['require_in_stock'] ?? false);
 
         $aiTags = is_array($rawFilters['required_tags'] ?? null) ? $rawFilters['required_tags'] : [];
         $hardTags = is_array($hardFilters['required_tags'] ?? null) ? $hardFilters['required_tags'] : [];

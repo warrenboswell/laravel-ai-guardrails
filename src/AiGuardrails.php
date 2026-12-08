@@ -326,7 +326,7 @@ readonly class AiGuardrails
     /**
      * Validate an AI-proposed state machine transition and optional numeric/enum parameter bounds.
      *
-     * @param  array<string, list<string|UnitEnum>>  $allowedTransitions
+     * @param  array<int|string, list<string|UnitEnum>>  $allowedTransitions
      * @param  array<string, mixed>  $parameters
      * @param  array<string, array{
      *     min?: int|float,
@@ -378,7 +378,7 @@ readonly class AiGuardrails
         $retryPrompts = [];
         $attemptNumber = 0;
 
-        do {
+        while (true) {
             $attemptNumber++;
             $payload = $attempt($retryPrompt, $attemptNumber);
             $result = $verify($payload);
@@ -404,14 +404,7 @@ readonly class AiGuardrails
             }
 
             $retryPrompts[] = $retryPrompt;
-        } while ($attemptNumber < $limit);
-
-        return new RetryOutcome(
-            payload: $payload,
-            result: $result,
-            attempts: $attemptNumber,
-            retryPrompts: $retryPrompts,
-        );
+        }
     }
 
     private function emitResultEvent(string $guardName, GuardResult $result): void

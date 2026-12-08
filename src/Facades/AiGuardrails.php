@@ -34,8 +34,8 @@ use WarrenBoswell\LaravelAiGuardrails\Results\UrlGuardResult;
  * @method static UrlGuardResult auditUrls(string $text, ?list<string> $allowedDomains = null, ?bool $blockMarkdownImages = null, ?bool $blockPrivateTargets = null, bool $allowSubdomains = true, ?string $groundedContext = null, list<string> $allowedUrls = [], bool $requireHttps = false)
  * @method static bool isSafeUrl(string $url, ?list<string> $allowedDomains = null, bool $allowSubdomains = true, bool $requireHttps = false)
  * @method static CitationGuardResult verifyCitations(iterable<int|string, string|array<string, mixed>|Arrayable<string, mixed>|stdClass|JsonSerializable> $sources, array<int, mixed> $citations, string $sourceIdKey = 'id', string $sourceContentKey = 'content', string $citationSourceKey = 'source_id', string $citationQuoteKey = 'quote', int $minQuoteLength = 8, bool $caseSensitive = false)
- * @method static StateTransitionResult verifyTransition(string|UnitEnum $currentState, string|UnitEnum $proposedState, array<string, list<string|UnitEnum>> $allowedTransitions, array<string, mixed> $parameters = [], array<string, array<string, mixed>> $parameterBounds = [], bool $allowNoOp = false)
- * @method static RetryOutcome<mixed, RetryableGuardResult> retry(Closure(?string, int): mixed $attempt, Closure(mixed): RetryableGuardResult $verify, int $maxAttempts = 2, ?string $additionalRetryInstructions = null)
+ * @method static StateTransitionResult verifyTransition(string|UnitEnum $currentState, string|UnitEnum $proposedState, array<int|string, mixed[]> $allowedTransitions, array<string, mixed> $parameters = [], array<string, mixed[]> $parameterBounds = [], bool $allowNoOp = false)
+ * @method static RetryOutcome<mixed, RetryableGuardResult> retry(Closure $attempt, Closure $verify, int $maxAttempts = 2, ?string $additionalRetryInstructions = null)
  *
  * @see AiGuardrailsManager
  */

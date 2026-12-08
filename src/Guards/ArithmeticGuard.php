@@ -7,6 +7,7 @@ namespace WarrenBoswell\LaravelAiGuardrails\Guards;
 use WarrenBoswell\LaravelAiGuardrails\Results\ArithmeticAuditResult;
 use WarrenBoswell\LaravelAiGuardrails\Support\NumberParser;
 
+/** @noinspection PhpClassCanBeReadonlyInspection */
 class ArithmeticGuard
 {
     public function __construct(
@@ -56,9 +57,7 @@ class ArithmeticGuard
         $effectiveDiscount = $discount !== null ? abs($discount) : 0.0;
         $effectiveShipping = $shipping ?? 0.0;
         $effectiveTax = $tax ?? 0.0;
-        $computedTotal = $canAuditGrandTotal
-            ? round($effectiveSubtotal - $effectiveDiscount + $effectiveShipping + $effectiveTax, 2)
-            : null;
+        $computedTotal = null;
 
         /** @var list<array{type: string, message: string, expected: float, actual: float, discrepancy: float}> $violations */
         $violations = $lineAudit['violations'];
@@ -66,7 +65,8 @@ class ArithmeticGuard
         $primaryDetail = $violations !== [] ? $violations[0]['message'] : null;
         $primaryDiscrepancy = $violations !== [] ? $violations[0]['discrepancy'] : null;
 
-        if ($canAuditGrandTotal && $computedTotal !== null) {
+        if ($canAuditGrandTotal) {
+            $computedTotal = round($effectiveSubtotal - $effectiveDiscount + $effectiveShipping + $effectiveTax, 2);
             $totalDelta = round(abs($computedTotal - $total), 2);
 
             if ($totalDelta > $effectiveTolerance) {

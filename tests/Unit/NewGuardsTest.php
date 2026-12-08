@@ -6,15 +6,7 @@ use WarrenBoswell\LaravelAiGuardrails\AiGuardrails;
 use WarrenBoswell\LaravelAiGuardrails\Guards\CitationGuard;
 use WarrenBoswell\LaravelAiGuardrails\Guards\StateTransitionGuard;
 use WarrenBoswell\LaravelAiGuardrails\Guards\UrlGuard;
-
-enum DemoOrderStatus: string
-{
-    case Pending = 'pending';
-    case Paid = 'paid';
-    case Shipped = 'shipped';
-    case Refunded = 'refunded';
-    case Draft = 'draft';
-}
+use WarrenBoswell\LaravelAiGuardrails\Tests\Fixtures\DemoOrderStatus;
 
 describe('UrlGuard', function (): void {
     it('blocks Markdown image exfiltration beacons, dangerous schemes, SSRF targets, and unapproved domains', function (): void {
@@ -193,6 +185,14 @@ describe('StateTransitionGuard', function (): void {
             ->and($boolAndPrecision->violations)->toHaveCount(2)
             ->and($boolAndPrecision->detail)->toContain('0.009')
             ->and($boolAndPrecision->detail)->toContain('must be a scalar or enum');
+
+        $numericKeys = $guard->verify(
+            currentState: '1',
+            proposedState: '2',
+            allowedTransitions: ['1' => ['2']],
+        );
+
+        expect($numericKeys->passed())->toBeTrue();
     });
 });
 

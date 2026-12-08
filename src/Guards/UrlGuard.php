@@ -56,7 +56,7 @@ readonly class UrlGuard
 
         // 1. Audit Markdown image tags: ![alt](url "optional title") or ![alt](<url>)
         $working = preg_replace_callback(
-            '/!\s*\[([^\]]*)\]\(\s*(?:<([^>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))\s*\)/',
+            '/!\s*\[([^]]*)]\(\s*(?:<([^>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))\s*\)/',
             function (array $matches) use (
                 $effectiveBlockImages,
                 $effectiveBlockPrivate,
@@ -106,7 +106,7 @@ readonly class UrlGuard
 
         // 2. Audit Markdown links (including nested [label [IMAGE_REMOVED]], spaces/tabs in scheme, and <angle> URLs)
         $working = preg_replace_callback(
-            '/(?<!!)\[((?:[^\[\]]|\[[^\[\]]*\])+)\]\(\s*(?:<([^>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))\s*\)/',
+            '/(?<!!)\[((?:[^][]|\[[^][]*])+)]\(\s*(?:<([^>\n]+)>|((?:[^()\n]|\([^()\n]*\))+?))\s*\)/',
             function (array $matches) use (
                 $effectiveBlockPrivate,
                 $effectiveDomains,

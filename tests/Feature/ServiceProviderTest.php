@@ -137,6 +137,7 @@ it('registers groundAiMatches and enforceAiCatalog Laravel Collection macros usi
         ['id' => 20, 'name' => 'Beta Ltd', 'mrr' => 900],
     ]);
 
+    // @noinspection PhpUndefinedMethodInspection
     $grounded = $accounts->groundAiMatches([
         ['id' => 10, 'mrr' => 0, 'match_reason' => 'High MRR account'],
         ['id' => 999, 'match_reason' => 'Hallucinated ID'],
@@ -147,6 +148,7 @@ it('registers groundAiMatches and enforceAiCatalog Laravel Collection macros usi
         ['id' => 'p_2', 'name' => 'Enterprise Plan', 'price' => 199.00, 'in_stock' => true, 'tags' => ['sso']],
     ]);
 
+    // @noinspection PhpUndefinedMethodInspection
     $catalog = $products->enforceAiCatalog([
         'applied_filters' => ['max_budget' => 100, 'require_in_stock' => true, 'required_tags' => ['sso']],
         'matched_items' => [
@@ -194,6 +196,7 @@ it('validates payloads via NoUnredactedPii, SafeAiUrls, VerifiedCitations, and v
         ['id' => 'doc_1', 'content' => 'Refunds must be requested within 14 calendar days of purchase.'],
     ]);
 
+    // @noinspection PhpUndefinedMethodInspection
     $macroResult = $sources->verifyAiCitations([
         ['source_id' => 'doc_1', 'quote' => 'requested within 14 calendar days'],
     ]);

@@ -8,6 +8,7 @@ use InvalidArgumentException;
 use SensitiveParameter;
 use WarrenBoswell\LaravelAiGuardrails\Results\PiiRedactionResult;
 
+/** @noinspection PhpClassCanBeReadonlyInspection */
 class PiiRedactionGuard
 {
     /**
@@ -325,7 +326,7 @@ class PiiRedactionGuard
     {
         $counters = [];
 
-        if (preg_match_all('/\[([A-Z0-9_]+)_(\d+)\]/', $input, $matches, PREG_SET_ORDER) > 0) {
+        if (preg_match_all('/\[([A-Z0-9_]+)_(\d+)]/', $input, $matches, PREG_SET_ORDER) > 0) {
             foreach ($matches as $match) {
                 $prefix = $match[1];
                 $index = (int) $match[2];

@@ -2,6 +2,13 @@
 
 All notable changes to `warrenboswell/laravel-ai-guardrails` will be documented in this file.
 
+## v1.1.1 - 2026-12-08
+
+### Documentation, Static Analysis & Code Quality
+- **Documentation & Package Metadata**: Updated `README.md` with additional documentation links and currency corrections, and added funding metadata to `composer.json` and `.github/FUNDING.yml`.
+- **Strict PSR-4 Test Fixtures**: Extracted `DemoOrderStatus` from `tests/Unit/NewGuardsTest.php` into `tests/Fixtures/DemoOrderStatus.php` (`WarrenBoswell\LaravelAiGuardrails\Tests\Fixtures`) for clean `composer dump-autoload -o --strict-psr` compliance.
+- **IDE & Static Analysis Polish**: Improved `@method` PHPDoc compatibility on `Facades\AiGuardrails` for PhpStorm while maintaining PHPStan Level 8 compliance, widened `StateTransitionGuard` transition map key typing (`int|string`) to match PHP numeric-string array key coercion, cleaned up redundant regex escapes in `UrlGuard` and `PiiRedactionGuard`, and simplified internal control flow in `AiGuardrails`, `ArithmeticGuard`, `ConstrainedCatalogGuard`, and `NumberParser`.
+
 ## v1.1.0 - 2026-11-30
 
 ### New Guardrails & Ecosystem Features

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace WarrenBoswell\LaravelAiGuardrails\Guards;
 
+/** @noinspection PhpClassCanBeReadonlyInspection */
 class PromptBoundaryGuard
 {
     public function __construct(

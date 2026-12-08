@@ -14,7 +14,7 @@ class StateTransitionGuard
     /**
      * Deterministically validate an AI-proposed state machine transition and optional action parameter ceilings/allowlists.
      *
-     * @param  array<string, list<string|UnitEnum>>  $allowedTransitions
+     * @param  array<int|string, list<string|UnitEnum>>  $allowedTransitions
      * @param  array<string, mixed>  $parameters
      * @param  array<string, array{
      *     min?: int|float,
