@@ -6,6 +6,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-emerald.svg?style=flat-square)](LICENSE)
 [![Package Hub & Docs](https://img.shields.io/badge/Docs_Hub-boswell.dev%2Flaravel--ai--guardrails-0891b2?style=flat-square)](https://boswell.dev/laravel-ai-guardrails)
 [![Live Interactive Sandbox](https://img.shields.io/badge/Live_Demo-boswell.dev%2Fai--demo-indigo?style=flat-square)](https://boswell.dev/ai-demo)
+[![Red-Team Starter Kit](https://img.shields.io/badge/Starter_Kit-58_Pest_Tests_%26_Recipes-f59e0b?style=flat-square)](https://boswell.dev/laravel-ai-guardrails/kit)
 
 **Deterministic PHP verification & security guardrails for Laravel AI & LLM workflows.**
 
@@ -19,6 +20,8 @@ LLMs (OpenAI, Gemini, Claude) are great at turning messy text into structured JS
 > - **[v1.1 Deep Dive: URL/SSRF Firewall, Verbatim RAG Citations & Agent State Caps](https://boswell.dev/articles/laravel-ai-guardrails-ssrf-citations-state-machines)**
 > - **[Pre-LLM PII & Secret Redaction Guide (with Video Walkthrough)](https://boswell.dev/articles/laravel-ai-pii-guardrails)**
 > - **[SaaS Founder & Ops Playbook: 5 Practical AI Workflows](https://boswell.dev/articles/5-practical-saas-ai-workflows)**
+
+👉 **[Optional Starter Kit: 58 Pest Red-Team Tests, SDK Recipes & Compliance Checklist (`boswell.dev/laravel-ai-guardrails/kit`)](https://boswell.dev/laravel-ai-guardrails/kit)**
 
 ---
 
@@ -374,6 +377,18 @@ All nine individual guards (`PromptBoundaryGuard`, `PiiRedactionGuard`, `Arithme
 ### Opt-In Observability Events
 
 Set `AI_GUARDRAILS_DISPATCH_EVENTS=true` to dispatch `PiiRedacted`, `GuardrailPassed`, and `GuardrailFailed` events for telemetry in Laravel Pulse, Nightwatch, Telescope, or custom listeners (raw PII secrets are never included in event payloads).
+
+---
+
+## Optional Companion: Red-Team & Production Starter Kit
+
+`warrenboswell/laravel-ai-guardrails` is MIT-licensed and free forever. If you want to save an afternoon writing adversarial test suites and production wiring from scratch, the optional **Red-Team & Production Starter Kit** (one-time purchase with a commercial & team licence and free v1.x updates) supports open-source maintenance and includes:
+
+- **58 verified Pest red-team attack tests** across 5 files ready to drop into `tests/Feature/AiSecurity/` and CI — running deterministically with zero LLM API calls (covering PII/secrets, Luhn cards vs 16-digit order IDs, Markdown beacons, AWS IMDS / IPv6 / RFC1918 SSRF, fabricated RAG citations, `BackedEnum` state machines, prompt-injected refund escalations, and invoice/catalog/rate-card checks)
+- **5 drop-in production PHP recipes** (`laravel/ai`, `prism-php/prism`, and `openai-php/laravel` wrappers, plus a zero-PII Logs/Pulse/Slack event subscriber and per-IP/global circuit breaker)
+- **OWASP LLM Top 10 & UK GDPR (Articles 5 & 25) sign-off checklist** for CTO and client security reviews
+
+👉 **[Inspect the File Tree, Sample Pest Test & Download the Starter Kit (`boswell.dev/laravel-ai-guardrails/kit`)](https://boswell.dev/laravel-ai-guardrails/kit)**
 
 ---
 
