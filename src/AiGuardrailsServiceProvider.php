@@ -12,6 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;
 use JsonSerializable;
 use stdClass;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\PiiEntityDetector;
 use WarrenBoswell\LaravelAiGuardrails\Guards\ArithmeticGuard;
 use WarrenBoswell\LaravelAiGuardrails\Guards\CanonicalRecordGuard;
 use WarrenBoswell\LaravelAiGuardrails\Guards\CitationGuard;
@@ -24,6 +25,7 @@ use WarrenBoswell\LaravelAiGuardrails\Guards\UrlGuard;
 use WarrenBoswell\LaravelAiGuardrails\Results\CanonicalGroundResult;
 use WarrenBoswell\LaravelAiGuardrails\Results\CatalogGuardResult;
 use WarrenBoswell\LaravelAiGuardrails\Results\CitationGuardResult;
+use WarrenBoswell\LaravelAiGuardrails\Support\RemotePiiDetector;
 
 class AiGuardrailsServiceProvider extends ServiceProvider
 {
@@ -64,6 +66,47 @@ class AiGuardrailsServiceProvider extends ServiceProvider
                 }
             }
 
+            /** @var array<string, mixed> $piiService */
+            $piiService = is_array($config['pii_service'] ?? null) ? $config['pii_service'] : [];
+            $piiServiceUrl = is_string($piiService['url'] ?? null) ? trim($piiService['url']) : '';
+            $piiServiceKey = is_string($piiService['api_key'] ?? null) && $piiService['api_key'] !== ''
+                ? $piiService['api_key']
+                : null;
+            $piiServicePath = is_string($piiService['detect_path'] ?? null) && trim($piiService['detect_path']) !== ''
+                ? trim($piiService['detect_path'])
+                : '/v1/detect';
+            $piiServiceThreshold = is_numeric($piiService['threshold'] ?? null)
+                ? (float) $piiService['threshold']
+                : 0.38;
+            $piiServiceTimeout = is_numeric($piiService['timeout'] ?? null)
+                ? (float) $piiService['timeout']
+                : 3.0;
+            $piiServiceFailMode = is_string($piiService['fail_mode'] ?? null)
+                && in_array($piiService['fail_mode'], [RemotePiiDetector::FAIL_OPEN, RemotePiiDetector::FAIL_CLOSED], true)
+                ? $piiService['fail_mode']
+                : RemotePiiDetector::FAIL_CLOSED;
+            /** @var list<string> $piiServiceLabels */
+            $piiServiceLabels = is_array($piiService['labels'] ?? null)
+                ? array_values(array_filter($piiService['labels'], static fn (mixed $label): bool => is_string($label) && trim($label) !== ''))
+                : [];
+
+            $entityDetector = null;
+
+            if ($app->bound(PiiEntityDetector::class)) {
+                /** @var PiiEntityDetector $boundDetector */
+                $boundDetector = $app->make(PiiEntityDetector::class);
+                $entityDetector = $boundDetector;
+            } elseif ($piiServiceUrl !== '') {
+                $entityDetector = new RemotePiiDetector(
+                    baseUrl: $piiServiceUrl,
+                    apiKey: $piiServiceKey,
+                    threshold: $piiServiceThreshold,
+                    timeoutSeconds: $piiServiceTimeout,
+                    failMode: $piiServiceFailMode,
+                    detectPath: $piiServicePath,
+                );
+            }
+
             /** @var list<string> $allowedUrlDomains */
             $allowedUrlDomains = is_array($config['allowed_url_domains'] ?? null)
                 ? array_values(array_filter($config['allowed_url_domains'], 'is_string'))
@@ -80,6 +123,8 @@ class AiGuardrailsServiceProvider extends ServiceProvider
                 piiRedaction: new PiiRedactionGuard(
                     defaultTypes: $piiTypes !== [] ? $piiTypes : PiiRedactionGuard::DEFAULT_TYPES,
                     customPatterns: $customPiiPatterns,
+                    entityDetector: $entityDetector,
+                    defaultEntityLabels: $piiServiceLabels,
                 ),
                 arithmetic: new ArithmeticGuard(defaultTolerance: $tolerance),
                 canonicalRecord: new CanonicalRecordGuard,

@@ -142,7 +142,8 @@ $spotlit = AiGuardrails::wrapUntrustedInputWithNonce($untrustedEmail);
 Mask sensitive data into reversible numbered placeholders (`[API_KEY_1]`, `[CREDIT_CARD_1]`, `[IBAN_1]`, `[EMAIL_1]`, `[IPV4_1]`, `[PHONE_1]`) before sending text to an external LLM, then restore tokens in strings or structured JSON arrays:
 
 - **Default Detectors (`PiiRedactionGuard::DEFAULT_TYPES`):** `api_key` (OpenAI `sk-proj-`, Stripe `sk_live_`/`whsec_`, Anthropic `sk-ant-`, GitHub `ghp_`/`github_pat_`, GitLab `glpat-`, HuggingFace `hf_`, Google `AIza`, Slack `xox`, AWS `AKIA`/`ASIA`, SendGrid `SG.`, JWTs, and PEM private keys), `credit_card` (Luhn-verified), `email`, `ipv4`, and `phone`.
-- **Extended Detectors (`PiiRedactionGuard::ALL_TYPES`):** Adds ISO-13616 mod-97 checksummed `iban`, US `ssn`, and UK `uk_ni`, plus custom regex detectors via `config('ai-guardrails.custom_pii_patterns')`.
+- **Extended Detectors (`PiiRedactionGuard::ALL_TYPES`):** Adds ISO-13616 mod-97 checksummed `iban`, US `ssn`, UK `uk_ni`, German `de_steuer_id` (ISO 7064 mod 11,10), German `de_svnr` (weighted mod-10), and French `fr_nir` (INSEE mod-97), plus custom regex detectors via `config('ai-guardrails.custom_pii_patterns')`.
+- **Optional Pass-2 Neural PII Detection (Self-Hosted NER / GLiNER):** Runs 100% locally in pure PHP by default (zero network I/O). Set `AI_GUARDRAILS_PII_SERVICE_URL` (or bind `PiiEntityDetector::class` in Laravel's container) to run a second pass against a self-hosted NER appliance (`RemotePiiDetector`) for unstructured names, street addresses, organizations, and dates of birth, with optional per-call `entityLabels:`. For full-context remote redaction and multi-field `redactData()` with stateless AEAD `sealed` token maps, use `RemoteRedactionClient` directly against your self-hosted `ai-guardrails-pii-server`.
 - **Dump & Log Safety:** `toArray()`, `jsonSerialize()`, and `__debugInfo()` (`dd()` / stack traces) omit raw secret values from `tokenMap`. Pre-existing `[EMAIL_1]` strings in untrusted input never collide with newly generated placeholders.
 
 ```php
@@ -368,6 +369,14 @@ AI_GUARDRAILS_ARITHMETIC_TOLERANCE=0.02
 AI_GUARDRAILS_CURRENCY_SYMBOL=$
 AI_GUARDRAILS_BLOCK_MARKDOWN_IMAGES=true
 AI_GUARDRAILS_DISPATCH_EVENTS=false
+
+# Optional self-hosted Pass-2 NER / GLiNER PII service (leave URL empty for 100% local PHP)
+AI_GUARDRAILS_PII_SERVICE_URL=
+AI_GUARDRAILS_PII_SERVICE_KEY=
+AI_GUARDRAILS_PII_SERVICE_DETECT_PATH=/v1/detect
+AI_GUARDRAILS_PII_SERVICE_THRESHOLD=0.38
+AI_GUARDRAILS_PII_SERVICE_TIMEOUT=3.0
+AI_GUARDRAILS_PII_SERVICE_FAIL_MODE=fail_closed
 ```
 
 ### Constructor Dependency Injection

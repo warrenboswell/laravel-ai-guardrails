@@ -89,10 +89,14 @@ readonly class AiGuardrails
      * Redact PII and secret tokens into reversible numbered placeholders before calling an external LLM.
      *
      * @param  list<string>|null  $types
+     * @param  list<string>|null  $entityLabels
      */
-    public function redactPii(#[SensitiveParameter] string $input, ?array $types = null): PiiRedactionResult
-    {
-        $result = $this->piiRedaction->redact($input, $types);
+    public function redactPii(
+        #[SensitiveParameter] string $input,
+        ?array $types = null,
+        ?array $entityLabels = null,
+    ): PiiRedactionResult {
+        $result = $this->piiRedaction->redact($input, $types, $entityLabels);
 
         if ($this->dispatchEvents && $result->hasRedactions()) {
             $this->dispatchEvent(new PiiRedacted(

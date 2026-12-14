@@ -5,6 +5,7 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Validator;
 use WarrenBoswell\LaravelAiGuardrails\AiGuardrails as AiGuardrailsManager;
+use WarrenBoswell\LaravelAiGuardrails\Contracts\PiiEntityDetector;
 use WarrenBoswell\LaravelAiGuardrails\Events\GuardrailFailed;
 use WarrenBoswell\LaravelAiGuardrails\Events\GuardrailPassed;
 use WarrenBoswell\LaravelAiGuardrails\Events\PiiRedacted;
@@ -246,4 +247,25 @@ it('dispatches opt-in observability events without leaking raw PII tokens', func
     Event::assertDispatched(PiiRedacted::class, static fn (PiiRedacted $e): bool => $e->redactedCount === 1 && $e->placeholders === ['[EMAIL_1]']);
     Event::assertDispatched(GuardrailPassed::class, static fn (GuardrailPassed $e): bool => $e->guard === 'arithmetic');
     Event::assertDispatched(GuardrailFailed::class, static fn (GuardrailFailed $e): bool => $e->guard === 'state_transition' && $e->retryPrompt !== null);
+});
+
+it('resolves a container-bound PiiEntityDetector through AiGuardrailsServiceProvider and the Facade', function (): void {
+    app()->instance(PiiEntityDetector::class, new class implements PiiEntityDetector
+    {
+        public function detect(#[SensitiveParameter] string $text, ?array $labels = null): array
+        {
+            return [
+                ['type' => 'person', 'value' => 'Lukas Weber'],
+            ];
+        }
+    });
+    app()->forgetInstance(AiGuardrailsManager::class);
+
+    $result = AiGuardrails::redactPii('Email lukas@acme.de for Lukas Weber', entityLabels: ['person']);
+
+    expect($result->redactedText)->toBe('Email [EMAIL_1] for [PERSON_1]')
+        ->and($result->rehydrate($result->redactedText))->toBe('Email lukas@acme.de for Lukas Weber');
+
+    app()->forgetInstance(PiiEntityDetector::class);
+    app()->forgetInstance(AiGuardrailsManager::class);
 });

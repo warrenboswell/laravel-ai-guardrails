@@ -26,7 +26,7 @@ use WarrenBoswell\LaravelAiGuardrails\Results\UrlGuardResult;
  * @method static string wrapUntrustedInput(string $input, ?string $tag = null)
  * @method static array{wrapped: string, tag: string, opening_tag: string, closing_tag: string} wrapUntrustedInputWithNonce(string $input, ?string $baseTag = null, int $nonceBytes = 4)
  * @method static string stripBoundaryTags(string $input, ?string $tag = null)
- * @method static PiiRedactionResult redactPii(string $input, ?list<string> $types = null)
+ * @method static PiiRedactionResult redactPii(string $input, ?list<string> $types = null, ?list<string> $entityLabels = null)
  * @method static ArithmeticAuditResult verifyArithmetic(array<string, mixed> $extracted, ?float $tolerance = null)
  * @method static CanonicalGroundResult groundRecords(iterable<int|string, array<string, mixed>|Arrayable<string, mixed>|stdClass|JsonSerializable> $canonicalRecords, array<int, mixed> $aiMatches, string $canonicalKey = 'id', string $matchKey = 'id', list<string> $allowedAiFields = ['match_reason'], array<string, mixed> $aiFieldDefaults = [], bool $renameCanonicalIdToMatchKey = false)
  * @method static QuoteGuardResult calculateQuote(array<string, mixed> $extracted, array<string, mixed> $rateCard = [], array<string, float> $urgencyMultipliers = [], array<string, string> $urgencySlas = [], int $minUnitBound = 1, int $maxUnitBound = 500, ?string $currencySymbol = null, ?string $rateCardName = null)

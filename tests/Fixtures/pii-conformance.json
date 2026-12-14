@@ -1,0 +1,82 @@
+{
+    "version": "1.0",
+    "description": "Shared deterministic PII redaction conformance fixtures executed by both warrenboswell/laravel-ai-guardrails (PHP) and ai-guardrails-pii-server (Rust).",
+    "cases": [
+        {
+            "name": "default_email_card_phone_ipv4",
+            "types": ["api_key", "credit_card", "email", "ipv4", "phone"],
+            "input": "Email alice@acme.io, pay 4532 0151 1283 0366, call +44 20 7946 0958 from 192.168.10.42.",
+            "expected_redacted": "Email [EMAIL_1], pay [CREDIT_CARD_1], call [PHONE_1] from [IPV4_1].",
+            "expected_count": 4,
+            "expected_types": ["credit_card", "email", "ipv4", "phone"],
+            "expected_token_map": {
+                "[CREDIT_CARD_1]": "4532 0151 1283 0366",
+                "[EMAIL_1]": "alice@acme.io",
+                "[IPV4_1]": "192.168.10.42",
+                "[PHONE_1]": "+44 20 7946 0958"
+            }
+        },
+        {
+            "name": "german_steuer_id_and_svnr_valid_and_invalid",
+            "types": ["de_steuer_id", "de_svnr", "iban", "email"],
+            "input": "Steuer-ID 86 095 742 719 und 42736281526 (falsch: 86095742718), SVNR 15 070649 C 103 und 65170839J003 (falsch: 15 070649 C 104), IBAN DE89 3704 0044 0532 0130 00, Kontakt hans.mueller@beispiel.de.",
+            "expected_redacted": "Steuer-ID [DE_STEUER_ID_1] und [DE_STEUER_ID_2] (falsch: 86095742718), SVNR [DE_SVNR_1] und [DE_SVNR_2] (falsch: 15 070649 C 104), IBAN [IBAN_1], Kontakt [EMAIL_1].",
+            "expected_count": 6,
+            "expected_types": ["iban", "de_steuer_id", "de_svnr", "email"],
+            "expected_token_map": {
+                "[IBAN_1]": "DE89 3704 0044 0532 0130 00",
+                "[DE_STEUER_ID_1]": "86 095 742 719",
+                "[DE_STEUER_ID_2]": "42736281526",
+                "[DE_SVNR_1]": "15 070649 C 103",
+                "[DE_SVNR_2]": "65170839J003",
+                "[EMAIL_1]": "hans.mueller@beispiel.de"
+            }
+        },
+        {
+            "name": "french_nir_standard_and_corsica_2a_2b",
+            "types": ["fr_nir", "credit_card", "iban"],
+            "input": "NIR 1 85 05 78 006 084 91, Corse-du-Sud 2 90 11 2A 004 012 65, Haute-Corse 1 76 04 2B 033 105 44, invalide 1 85 05 78 006 084 90, IBAN FR76 3000 6000 0112 3456 7890 189.",
+            "expected_redacted": "NIR [FR_NIR_1], Corse-du-Sud [FR_NIR_2], Haute-Corse [FR_NIR_3], invalide 1 85 05 78 006 084 90, IBAN [IBAN_1].",
+            "expected_count": 4,
+            "expected_types": ["fr_nir", "iban"],
+            "expected_token_map": {
+                "[FR_NIR_1]": "1 85 05 78 006 084 91",
+                "[FR_NIR_2]": "2 90 11 2A 004 012 65",
+                "[FR_NIR_3]": "1 76 04 2B 033 105 44",
+                "[IBAN_1]": "FR76 3000 6000 0112 3456 7890 189"
+            }
+        },
+        {
+            "name": "placeholder_collision_and_deduplication",
+            "types": ["email"],
+            "input": "Literal [EMAIL_1] then repeat user@example.org and user@example.org again.",
+            "expected_redacted": "Literal [EMAIL_1] then repeat [EMAIL_2] and [EMAIL_2] again.",
+            "expected_count": 2,
+            "expected_types": ["email"],
+            "expected_token_map": {
+                "[EMAIL_2]": "user@example.org"
+            }
+        },
+        {
+            "name": "uk_ni_and_us_ssn",
+            "types": ["ssn", "uk_ni"],
+            "input": "US 123-45-6789 (bad 000-45-6789) and UK JC 12 34 56 C (bad GB 12 34 56 C).",
+            "expected_redacted": "US [SSN_1] (bad 000-45-6789) and UK [UK_NI_1] (bad GB 12 34 56 C).",
+            "expected_count": 2,
+            "expected_types": ["ssn", "uk_ni"],
+            "expected_token_map": {
+                "[SSN_1]": "123-45-6789",
+                "[UK_NI_1]": "JC 12 34 56 C"
+            }
+        },
+        {
+            "name": "clean_text_passes_unchanged",
+            "types": ["api_key", "fr_nir", "credit_card", "iban", "ssn", "uk_ni", "de_steuer_id", "de_svnr", "email", "ipv4", "phone"],
+            "input": "Order #9900112233445566 was dispatched from Berlin to Lyon on Tuesday.",
+            "expected_redacted": "Order #9900112233445566 was dispatched from Berlin to Lyon on Tuesday.",
+            "expected_count": 0,
+            "expected_types": [],
+            "expected_token_map": {}
+        }
+    ]
+}

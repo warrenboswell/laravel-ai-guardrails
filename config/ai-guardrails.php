@@ -44,9 +44,11 @@ return [
     |--------------------------------------------------------------------------
     |
     | Built-in detector types: 'api_key', 'credit_card', 'email', 'ipv4',
-    | 'phone', plus optional 'iban' (mod-97), 'ssn', and 'uk_ni'.
-    | Register application-specific regex detectors under 'custom_pii_patterns'
-    | (e.g. ['customer_token' => '/\btok_[a-zA-Z0-9]{16,}\b/']).
+    | 'phone', plus optional 'iban' (mod-97), 'ssn', 'uk_ni',
+    | 'de_steuer_id' (ISO 7064 mod 11,10), 'de_svnr' (weighted mod-10),
+    | and 'fr_nir' (INSEE mod-97). Register application-specific regex
+    | detectors under 'custom_pii_patterns' (e.g.
+    | ['customer_token' => '/\btok_[a-zA-Z0-9]{16,}\b/']).
     |
     */
     'pii_types' => [
@@ -58,6 +60,38 @@ return [
     ],
 
     'custom_pii_patterns' => [],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Optional Self-Hosted Neural PII Service (GLiNER / External NER)
+    |--------------------------------------------------------------------------
+    |
+    | When 'url' is set (for example http://pii-shield:8080), PiiRedactionGuard
+    | runs a second pass against your self-hosted NER appliance after Pass-1
+    | deterministic PHP redaction to catch unstructured names, street addresses,
+    | organizations, and dates of birth across EN/DE/FR/ES/IT/PT. Leave 'url'
+    | null to run 100% locally in pure PHP with zero network I/O.
+    |
+    */
+    'pii_service' => [
+        'url' => env('AI_GUARDRAILS_PII_SERVICE_URL'),
+        'api_key' => env('AI_GUARDRAILS_PII_SERVICE_KEY'),
+        'detect_path' => env('AI_GUARDRAILS_PII_SERVICE_DETECT_PATH', '/v1/detect'),
+        'threshold' => (float) env('AI_GUARDRAILS_PII_SERVICE_THRESHOLD', 0.38),
+        'timeout' => (float) env('AI_GUARDRAILS_PII_SERVICE_TIMEOUT', 3.0),
+        'fail_mode' => env('AI_GUARDRAILS_PII_SERVICE_FAIL_MODE', 'fail_closed'),
+        'labels' => [
+            'person',
+            'organization',
+            'address',
+            'full address',
+            'postal code',
+            'date of birth',
+            'passport number',
+            'identity card number',
+            "driver's license number",
+        ],
+    ],
 
     /*
     |--------------------------------------------------------------------------

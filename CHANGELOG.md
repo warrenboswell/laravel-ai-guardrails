@@ -2,6 +2,15 @@
 
 All notable changes to `warrenboswell/laravel-ai-guardrails` will be documented in this file.
 
+## v1.2.0 - 2026-12-14
+
+### New PII Detectors & Hybrid Self-Hosted NER Support
+- **Checksum-Verified EU National ID Detectors (`PiiRedactionGuard::ALL_TYPES`)**: Added `de_steuer_id` (German Steuer-ID, ISO 7064 mod 11,10), `de_svnr` (German Sozialversicherungsnummer, weighted mod-10), and `fr_nir` (French NIR/INSEE, mod-97).
+- **Pluggable Pass-2 Entity Detection (`PiiEntityDetector` Contract)**: Added `WarrenBoswell\LaravelAiGuardrails\Contracts\PiiEntityDetector` and optional Pass-2 unstructured PII redaction (names, street addresses, organizations, dates of birth) in `PiiRedactionGuard`, with optional `$entityLabels` forwarding on `AiGuardrails::redactPii()`. Runs 100% locally in pure PHP with zero network I/O when unconfigured.
+- **Self-Hosted NER Client (`RemotePiiDetector`) & Auto-Wiring**: Added `RemotePiiDetector` (`POST /v1/detect`) with Bearer auth, configurable threshold/timeout, and `fail_closed` (default) / `fail_open` modes. Configured via `config('ai-guardrails.pii_service')` (`AI_GUARDRAILS_PII_SERVICE_*`) and auto-wired in `AiGuardrailsServiceProvider` (with container-bound `PiiEntityDetector` taking precedence).
+- **Direct Remote Redaction Client (`RemoteRedactionClient`)**: Added a fail-closed HTTP client for calling a self-hosted `ai-guardrails-pii-server` directly via `POST /v1/redact` and `POST /v1/rehydrate`, supporting single-text `redact()`, multi-field `redactData()` with shared placeholder allocation, stateless AEAD `sealed` token maps, and tenant isolation.
+- **Conformance Suite**: Added cross-language PII conformance fixtures (`tests/Fixtures/pii-conformance.json`) along with unit and feature test coverage for EU IDs, UTF-8 span alignment, `RemotePiiDetector`, `RemoteRedactionClient`, and container binding.
+
 ## v1.1.1 - 2026-12-08
 
 ### Documentation, Static Analysis & Code Quality
