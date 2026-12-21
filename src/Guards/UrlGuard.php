@@ -9,6 +9,58 @@ use WarrenBoswell\LaravelAiGuardrails\Results\UrlGuardResult;
 readonly class UrlGuard
 {
     /**
+     * Non-globally-routable IPv4 special-purpose ranges (RFC 6890 and updates)
+     * layered on top of PHP's FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE.
+     *
+     * @var list<array{0: string, 1: int}>
+     */
+    private const NON_PUBLIC_IPV4_CIDRS = [
+        ['0.0.0.0', 8],       // RFC 1122: "This host on this network"
+        ['10.0.0.0', 8],      // RFC 1918: Private-Use
+        ['100.64.0.0', 10],   // RFC 6598: Shared Address Space (CGNAT)
+        ['127.0.0.0', 8],     // RFC 1122: Loopback
+        ['169.254.0.0', 16],  // RFC 3927: Link-Local / Cloud Metadata
+        ['172.16.0.0', 12],   // RFC 1918: Private-Use
+        ['192.0.0.0', 24],    // RFC 6890: IETF Protocol Assignments
+        ['192.0.2.0', 24],    // RFC 5737: Documentation (TEST-NET-1)
+        ['192.88.99.0', 24],  // RFC 7526: Deprecated 6to4 Relay Anycast
+        ['192.168.0.0', 16],  // RFC 1918: Private-Use
+        ['198.18.0.0', 15],   // RFC 2544: Benchmarking
+        ['198.51.100.0', 24], // RFC 5737: Documentation (TEST-NET-2)
+        ['203.0.113.0', 24],  // RFC 5737: Documentation (TEST-NET-3)
+        ['224.0.0.0', 4],     // RFC 5771: Multicast
+        ['240.0.0.0', 4],     // RFC 1112 / RFC 919: Reserved & Limited Broadcast (255.255.255.255)
+    ];
+
+    /**
+     * Non-globally-routable IPv6 special-purpose ranges (RFC 6890 and updates)
+     * checked after unwrapping IPv4-mapped (::ffff:0:0/96) and IPv4-compatible (::/96) forms.
+     *
+     * @var list<array{0: string, 1: int}>
+     */
+    private const NON_PUBLIC_IPV6_CIDRS = [
+        ['::', 128],          // RFC 4291: Unspecified
+        ['::1', 128],         // RFC 4291: Loopback
+        ['::ffff:0:0:0', 96], // RFC 2765: IPv4-Translated (SIIT)
+        ['64:ff9b::', 96],    // RFC 6052: IPv4-IPv6 Translation (Well-Known NAT64)
+        ['64:ff9b:1::', 48],  // RFC 8215: Local-Use IPv4-IPv6 Translation (NAT64)
+        ['100::', 64],        // RFC 6666: Discard-Only
+        ['2001::', 32],       // RFC 4380: Teredo
+        ['2001:2::', 48],     // RFC 5180: Benchmarking
+        ['2001:10::', 28],    // RFC 4843: Deprecated ORCHID
+        ['2001:20::', 28],    // RFC 7343: ORCHIDv2 (non-routable)
+        ['2001:30::', 28],    // RFC 9374: Drone Remote ID Protocol Entity Tags
+        ['2001:db8::', 32],   // RFC 3849: Documentation
+        ['2002::', 16],       // RFC 3056 / RFC 7526: 6to4
+        ['3fff::', 20],       // RFC 9637: Documentation
+        ['5f00::', 16],       // RFC 9602: Segment Routing (SRv6) SIDs
+        ['fc00::', 7],        // RFC 4193: Unique-Local (ULA)
+        ['fe80::', 10],       // RFC 4291: Link-Local Unicast
+        ['fec0::', 10],       // RFC 3879: Deprecated Site-Local
+        ['ff00::', 8],        // RFC 4291: Multicast
+    ];
+
+    /**
      * @param  list<string>  $defaultAllowedDomains
      */
     public function __construct(
@@ -202,7 +254,7 @@ readonly class UrlGuard
 
         // 4. Audit bare HTTP(S) URLs and dangerous URI schemes in plain prose
         $working = preg_replace_callback(
-            '/(?<![a-zA-Z0-9])(?:https?:\/\/[^\s<>"\'\]]+|(?:javascript|data|vbscript|file|blob):[^\s<>"\'\]]*)/i',
+            '/(?<![a-zA-Z0-9])(?:https?:\/\/(?:\[[^\s<>"\'\]]+\][^\s<>"\'\]]*|[^\s<>"\'\]]+)|(?:javascript|data|vbscript|file|blob):[^\s<>"\'\]]*)/i',
             function (array $matches) use (
                 $effectiveBlockPrivate,
                 $effectiveDomains,
@@ -334,14 +386,34 @@ readonly class UrlGuard
             return 'Embedded URL credentials blocked';
         }
 
-        $host = strtolower(trim($parts['host'] ?? '', '[]'));
+        $rawHost = strtolower($parts['host'] ?? '');
 
-        if ($host === '') {
+        if ($rawHost === '') {
             return 'Missing URL host';
+        }
+
+        $isBracketed = str_starts_with($rawHost, '[') && str_ends_with($rawHost, ']');
+
+        if (! $isBracketed && (str_contains($rawHost, '[') || str_contains($rawHost, ']'))) {
+            return 'Malformed URL';
+        }
+
+        $host = $isBracketed ? substr($rawHost, 1, -1) : $rawHost;
+
+        if ($host === '' || str_contains($host, '[') || str_contains($host, ']')) {
+            return 'Malformed URL';
         }
 
         if ($blockPrivateTargets && $this->isPrivateOrReservedHost($host)) {
             return 'Private, loopback, or cloud-metadata SSRF host blocked';
+        }
+
+        if ($isBracketed || str_contains($host, ':')) {
+            $ipWithoutZone = str_contains($host, '%') ? explode('%', $host, 2)[0] : $host;
+
+            if ($ipWithoutZone === '' || @inet_pton($ipWithoutZone) === false) {
+                return 'Malformed URL';
+            }
         }
 
         if ($allowedDomains !== [] && ! $this->matchesAllowedDomains($host, $allowedDomains, $allowSubdomains)) {
@@ -387,44 +459,100 @@ readonly class UrlGuard
             return true;
         }
 
-        // Reject obfuscated/shorthand/octal/hex dotted IPv4 hosts (e.g. 127.00.0.1, 0x7f.0.0.1, 127.1)
-        if (preg_match('/^(?:(?:0x[0-9a-f]+|\d+)\.){1,3}(?:0x[0-9a-f]+|\d+)$/i', $cleanHost) === 1) {
-            $isPublicIpv4 = filter_var(
-                $cleanHost,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-            );
+        // Reject zone-scoped IP literals such as fe80::1%25eth0 or ::1%lo
+        if (str_contains($cleanHost, '%')) {
+            [$beforeZone] = explode('%', $cleanHost, 2);
 
-            return $isPublicIpv4 === false;
-        }
-
-        $ipCandidate = $cleanHost;
-        $packed = @inet_pton($cleanHost);
-
-        // Unwrap IPv4-mapped IPv6 addresses (e.g. ::ffff:127.0.0.1 or ::ffff:169.254.169.254)
-        if ($packed !== false && strlen($packed) === 16) {
-            $prefix12 = substr($packed, 0, 12);
-
-            if ($prefix12 === str_repeat("\x00", 10)."\xff\xff" || $prefix12 === str_repeat("\x00", 12)) {
-                $unwrapped = inet_ntop(substr($packed, 12, 4));
-
-                if (is_string($unwrapped)) {
-                    $ipCandidate = $unwrapped;
-                }
+            if ($beforeZone !== '' && @inet_pton($beforeZone) !== false) {
+                return true;
             }
         }
 
-        if (filter_var($ipCandidate, FILTER_VALIDATE_IP) !== false) {
-            $isPublic = filter_var(
-                $ipCandidate,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-            );
+        // Reject obfuscated/shorthand/octal/hex dotted IPv4 hosts (e.g. 127.00.0.1, 0x7f.0.0.1, 127.1)
+        if (preg_match('/^(?:(?:0x[0-9a-f]+|\d+)\.){1,3}(?:0x[0-9a-f]+|\d+)$/i', $cleanHost) === 1) {
+            if (filter_var($cleanHost, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) === false) {
+                return true;
+            }
+        }
 
-            return $isPublic === false;
+        $packed = @inet_pton($cleanHost);
+
+        if ($packed !== false) {
+            return $this->isNonPublicPackedIp($packed);
         }
 
         return false;
+    }
+
+    private function isNonPublicPackedIp(string $packed): bool
+    {
+        $length = strlen($packed);
+
+        if ($length === 16) {
+            $prefix12 = substr($packed, 0, 12);
+
+            // Unwrap IPv4-mapped (::ffff:0:0/96) and IPv4-compatible (::/96) IPv6 addresses
+            if ($prefix12 === str_repeat("\x00", 10)."\xff\xff" || $prefix12 === str_repeat("\x00", 12)) {
+                return $this->isNonPublicPackedIp(substr($packed, 12, 4));
+            }
+
+            foreach (self::NON_PUBLIC_IPV6_CIDRS as [$subnet, $prefixLength]) {
+                if ($this->isPackedIpInCidr($packed, $subnet, $prefixLength)) {
+                    return true;
+                }
+            }
+
+            $canonical = inet_ntop($packed);
+
+            return ! is_string($canonical) || filter_var(
+                $canonical,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_IPV6 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+            ) === false;
+        }
+
+        if ($length === 4) {
+            foreach (self::NON_PUBLIC_IPV4_CIDRS as [$subnet, $prefixLength]) {
+                if ($this->isPackedIpInCidr($packed, $subnet, $prefixLength)) {
+                    return true;
+                }
+            }
+
+            $canonical = inet_ntop($packed);
+
+            return ! is_string($canonical) || filter_var(
+                $canonical,
+                FILTER_VALIDATE_IP,
+                FILTER_FLAG_IPV4 | FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+            ) === false;
+        }
+
+        return true;
+    }
+
+    private function isPackedIpInCidr(string $packedIp, string $subnet, int $prefixLength): bool
+    {
+        $packedSubnet = @inet_pton($subnet);
+        $ipLength = strlen($packedIp);
+
+        if ($packedSubnet === false || strlen($packedSubnet) !== $ipLength || $prefixLength < 0 || $prefixLength > $ipLength * 8) {
+            return false;
+        }
+
+        $fullBytes = intdiv($prefixLength, 8);
+        $remainingBits = $prefixLength % 8;
+
+        if ($fullBytes > 0 && substr($packedIp, 0, $fullBytes) !== substr($packedSubnet, 0, $fullBytes)) {
+            return false;
+        }
+
+        if ($remainingBits === 0) {
+            return true;
+        }
+
+        $mask = (0xFF << (8 - $remainingBits)) & 0xFF;
+
+        return (ord($packedIp[$fullBytes]) & $mask) === (ord($packedSubnet[$fullBytes]) & $mask);
     }
 
     /**
@@ -485,7 +613,7 @@ readonly class UrlGuard
         }
 
         if ($groundedContext !== null && $groundedContext !== '') {
-            if (preg_match_all('/https?:\/\/[^\s<>"\'\]]+/i', $groundedContext, $matches) > 0) {
+            if (preg_match_all('/https?:\/\/(?:\[[^\s<>"\'\]]+\][^\s<>"\'\]]*|[^\s<>"\'\]]+)/i', $groundedContext, $matches) > 0) {
                 foreach ($matches[0] as $rawMatch) {
                     [$cleanUrl] = $this->splitTrailingPunctuation($rawMatch);
                     $normalized = $this->normalizeUrlForGrounding($cleanUrl);

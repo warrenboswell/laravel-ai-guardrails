@@ -232,6 +232,16 @@ it('validates payloads via NoUnredactedPii, SafeAiUrls, VerifiedCitations, and v
         ->and($failingValidator->errors()->first('prompt'))->not->toContain('jane@acme.com')
         ->and($failingValidator->errors()->first('reply_markdown'))->toContain('evil.com')
         ->and($failingValidator->errors()->first('citations'))->toContain('rejected');
+
+    $specialRangeValidator = Validator::make([
+        'webhook' => 'Check http://100.64.0.1/status and http://[64:ff9b::a9fe:a9fe]/latest',
+    ], [
+        'webhook' => ['required', new SafeAiUrls],
+    ]);
+
+    expect($specialRangeValidator->fails())->toBeTrue()
+        ->and($specialRangeValidator->errors()->first('webhook'))->toContain('100.64.0.1')
+        ->and($specialRangeValidator->errors()->first('webhook'))->toContain('64:ff9b::a9fe:a9fe');
 });
 
 it('dispatches opt-in observability events without leaking raw PII tokens', function (): void {

@@ -79,6 +79,102 @@ describe('UrlGuard', function (): void {
             ->and($result->sanitizedText)->toContain('href="#blocked"')
             ->and($result->sanitizedText)->toContain('[Sandbox](<https://Boswell.dev/ai-demo>)');
     });
+
+    it('blocks special-purpose IPv4/IPv6 SSRF ranges and zone-scoped literals while permitting public IPs', function (): void {
+        $guard = new UrlGuard;
+
+        $blockedUrls = [
+            // Special-purpose IPv4 ranges
+            'http://0.0.0.0/',
+            'http://100.64.0.1/',
+            'http://100.127.255.254/',
+            'http://192.0.0.1/',
+            'http://192.0.2.1/',
+            'http://192.88.99.1/',
+            'http://198.18.0.1/',
+            'http://198.19.255.254/',
+            'http://198.51.100.1/',
+            'http://203.0.113.1/',
+            'http://224.0.0.1/',
+            'http://240.0.0.1/',
+            // Special-purpose IPv6 ranges (NAT64, site-local, Teredo, 6to4, SIIT, docs, multicast, discard)
+            'http://[64:ff9b::a9fe:a9fe]/',
+            'http://[64:ff9b::7f00:1]/',
+            'http://[64:ff9b::8.8.8.8]/',
+            'http://[64:ff9b:1::a9fe:a9fe]/',
+            'http://[fec0::1]/',
+            'http://[2001::7f00:1]/',
+            'http://[2002:7f00:0001::]/',
+            'http://[2001:db8::1]/',
+            'http://[2001:2::1]/',
+            'http://[2001:10::1]/',
+            'http://[2001:20::1]/',
+            'http://[2001:30::1]/',
+            'http://[3fff::1]/',
+            'http://[5f00::1]/',
+            'http://[100::1]/',
+            'http://[ff02::1]/',
+            'http://[::ffff:0:a9fe:a9fe]/',
+            // Unwrapped IPv4-mapped & IPv4-compatible special-purpose hosts
+            'http://[::ffff:100.64.0.1]/',
+            'http://[::ffff:6440:0001]/',
+            'http://[::ffff:c612:0001]/',
+            'http://[::100.64.0.1]/',
+            // Zone-scoped IPv6 & malformed bracketed hosts
+            'http://[fe80::1%25eth0]/',
+            'http://[fe80::1%eth0]/',
+            'http://[::1%25lo]/',
+            'http://[::1',
+            'http://[not-an-ip]/',
+        ];
+
+        foreach ($blockedUrls as $url) {
+            expect($guard->isSafeUrl($url))->toBeFalse("Expected [$url] to be blocked.");
+        }
+
+        $allowedUrls = [
+            'http://1.1.1.1/',
+            'http://8.8.8.8/',
+            'http://100.63.255.255/',
+            'http://100.128.0.0/',
+            'http://198.17.255.255/',
+            'http://198.20.0.0/',
+            'https://[2606:4700:4700::1111]/',
+            'http://[::ffff:8.8.8.8]/',
+            'https://boswell.dev/ai-demo',
+        ];
+
+        foreach ($allowedUrls as $url) {
+            expect($guard->isSafeUrl($url))->toBeTrue("Expected [$url] to be allowed.");
+        }
+    });
+
+    it('sanitizes bare IPv6, NAT64, CGNAT, and site-local URLs across prose, Markdown, and HTML in audit', function (): void {
+        $guard = new UrlGuard;
+
+        $payload = implode("\n", [
+            'Bare loopback: http://[::1]/local',
+            'Bare NAT64 metadata: http://[64:ff9b::a9fe:a9fe]/latest/meta-data/',
+            'Markdown CGNAT: [Internal](http://100.64.0.1/status)',
+            'HTML site-local: <a href="http://[fec0::1]/admin">Admin</a>',
+            'Public IPv6: https://[2606:4700:4700::1111]/dns-query and [Docs](https://boswell.dev/ai-demo)',
+        ]);
+
+        $result = $guard->audit($payload);
+
+        expect($result->passed())->toBeFalse()
+            ->and($result->blockedCount)->toBe(4)
+            ->and($result->validUrls)->toBe([
+                'https://boswell.dev/ai-demo',
+                'https://[2606:4700:4700::1111]/dns-query',
+            ])
+            ->and($result->sanitizedText)->not->toContain('[::1]')
+            ->and($result->sanitizedText)->not->toContain('64:ff9b::a9fe:a9fe')
+            ->and($result->sanitizedText)->not->toContain('100.64.0.1')
+            ->and($result->sanitizedText)->not->toContain('fec0::1')
+            ->and($result->sanitizedText)->toContain('https://[2606:4700:4700::1111]/dns-query')
+            ->and($result->sanitizedText)->toContain('[Docs](https://boswell.dev/ai-demo)');
+    });
 });
 
 describe('CitationGuard', function (): void {

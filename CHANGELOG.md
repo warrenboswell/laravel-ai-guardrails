@@ -2,6 +2,13 @@
 
 All notable changes to `warrenboswell/laravel-ai-guardrails` will be documented in this file.
 
+## v1.2.1 - 2026-12-21
+
+### Security Hardening (`UrlGuard`)
+- **Expanded Non-Public IPv4 & IPv6 SSRF Classifier**: Layered explicit binary CIDR checks over `inet_pton()` alongside PHP's `FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE` in `UrlGuard` (`isSafeUrl()`, `audit()`, `AiGuardrails::isSafeUrl()`, `auditUrls()`, and `SafeAiUrls`) to block non-globally-routable IPv4/IPv6 ranges that `filter_var()` permits: CGNAT (`100.64.0.0/10`), NAT64 (`64:ff9b::/96`, `64:ff9b:1::/48`), deprecated site-local (`fec0::/10`), benchmarking (`198.18.0.0/15`, `2001:2::/48`), Teredo (`2001::/32`), 6to4 (`2002::/16`, `192.88.99.0/24`), SIIT (`::ffff:0:0:0/96`), IETF protocol assignments (`192.0.0.0/24`), discard (`100::/64`), multicast (`224.0.0.0/4`, `ff00::/8`), documentation (`192.0.2.0/24`, `198.51.100.0/24`, `203.0.113.0/24`, `2001:db8::/32`, `3fff::/20`), ORCHID/Drone/SRv6 ranges, and unwrapped IPv4-mapped/compatible equivalents.
+- **IPv6 Zone-ID & Bare IPv6 URL Fixes**: Blocked zone-scoped IP literals (`[fe80::1%25eth0]`, `[::1%25lo]`), rejected malformed bracketed hosts, and fixed bare-prose IPv6 URL matching in `UrlGuard::audit()` and grounded context extraction so plain-text bracketed IPv6 URLs are audited in full.
+- **Acknowledgements**: Thanks to Rein (`renakunx@gmail.com`) for responsibly reporting the special-purpose IPv4/IPv6 SSRF host classification gaps.
+
 ## v1.2.0 - 2026-12-14
 
 ### New PII Detectors & Hybrid Self-Hosted NER Support
