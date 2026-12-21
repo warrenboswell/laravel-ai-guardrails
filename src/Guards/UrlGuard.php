@@ -254,7 +254,7 @@ readonly class UrlGuard
 
         // 4. Audit bare HTTP(S) URLs and dangerous URI schemes in plain prose
         $working = preg_replace_callback(
-            '/(?<![a-zA-Z0-9])(?:https?:\/\/(?:\[[^\s<>"\'\]]+\][^\s<>"\'\]]*|[^\s<>"\'\]]+)|(?:javascript|data|vbscript|file|blob):[^\s<>"\'\]]*)/i',
+            '/(?<![a-zA-Z0-9])(?:https?:\/\/(?:\[[^\s<>"\'\]]+][^\s<>"\'\]]*|[^\s<>"\'\]]+)|(?:javascript|data|vbscript|file|blob):[^\s<>"\'\]]*)/i',
             function (array $matches) use (
                 $effectiveBlockPrivate,
                 $effectiveDomains,
@@ -613,7 +613,7 @@ readonly class UrlGuard
         }
 
         if ($groundedContext !== null && $groundedContext !== '') {
-            if (preg_match_all('/https?:\/\/(?:\[[^\s<>"\'\]]+\][^\s<>"\'\]]*|[^\s<>"\'\]]+)/i', $groundedContext, $matches) > 0) {
+            if (preg_match_all('/https?:\/\/(?:\[[^\s<>"\'\]]+][^\s<>"\'\]]*|[^\s<>"\'\]]+)/i', $groundedContext, $matches) > 0) {
                 foreach ($matches[0] as $rawMatch) {
                     [$cleanUrl] = $this->splitTrailingPunctuation($rawMatch);
                     $normalized = $this->normalizeUrlForGrounding($cleanUrl);
